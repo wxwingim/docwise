@@ -11,9 +11,9 @@ import uuid
 
 from core.models import Block, BlockType, Chunk, Document, Page
 
+DEFAULT_CHUNK_SIZE = 500  # целевой размер чанка в токенах
+DEFAULT_OVERLAP = 50  # перекрытие между соседними чанками в токенах
 
-DEFAULT_CHUNK_SIZE = 500   # целевой размер чанка в токенах
-DEFAULT_OVERLAP = 50       # перекрытие между соседними чанками в токенах
 
 def count_tokens(text: str):
     """Приближённый подсчёт токенов.
@@ -109,10 +109,10 @@ def chunk_document(
     chunks: list[Chunk] = []
 
     for page in document.pages:
-        current_section = ""          # заголовок раздела, действующий сейчас
+        current_section = ""  # заголовок раздела, действующий сейчас
         buffer_texts: list[str] = []  # накопленные абзацы для текущего чанка
-        buffer_tokens = 0             # суммарные токены в буфере
-        char_cursor = 0               # смещение символа в тексте страницы
+        buffer_tokens = 0  # суммарные токены в буфере
+        char_cursor = 0  # смещение символа в тексте страницы
 
         for block in page.blocks:
             if block.type == BlockType.HEADING and block.text.strip():
@@ -133,7 +133,7 @@ def chunk_document(
                         page=page,
                         texts=buffer_texts,
                         section=current_section,
-                        char_start=char_cursor
+                        char_start=char_cursor,
                     )
                     buffer_texts = []
                     buffer_tokens = 0
@@ -195,9 +195,7 @@ def chunk_document(
 
             # Variant 2: добавление абзаца превышает лимит
             if buffer_tokens + text_tokens > chunk_size and buffer_texts:
-                _emit_chunk(
-                    chunks, document, page, buffer_texts, current_section, char_cursor
-                )
+                _emit_chunk(chunks, document, page, buffer_texts, current_section, char_cursor)
                 # Новый буфер с перекрытием от предыдущего чанка
                 overlap_texts = _take_overlap(buffer_texts, overlap)
                 buffer_texts = overlap_texts + [text]
@@ -216,11 +214,10 @@ def chunk_document(
                 page=page,
                 texts=buffer_texts,
                 section=current_section,
-                char_start=char_cursor
+                char_start=char_cursor,
             )
-    
-    return chunks
 
+    return chunks
 
 
 def chunk_text(

@@ -16,6 +16,7 @@ from core.gigachat_wrapper.config import GigaChatConfig
 
 gw: GigaChatWrapper | None = None
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global gw
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
     _ = gw.client
     yield
     gw.close()
+
 
 # TODO(T4.1): подключить роутеры /ask и /health.
 app = FastAPI(

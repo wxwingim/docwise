@@ -5,6 +5,8 @@ TODO(T2.4): завести доменные ошибки, чтобы API и па
 от программных сбоев: `DocwiseError` (базовый), `LLMError`, `LLMTimeout`,
 `LLMRateLimit`, `IndexNotReadyError`, `EmbeddingError`.
 """
+
+
 class DocwiseError(Exception):
     """"""
 

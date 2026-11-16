@@ -8,7 +8,6 @@ TODO(T1.1): реализовать чистку: склейка переносо
 import re
 import unicodedata
 
-
 _HYPHEN_BREAK_RE = re.compile(r"(\w)-\s*\n\s*(\w)", re.UNICODE)
 
 # Все виды «пробельных» символов, которые стоит привести к обычному пробелу
@@ -28,23 +27,18 @@ _WS_AROUND_NL = re.compile(r"[ \t]*\n[ \t]*")
 # Пустые строки (2+ переводов строки подряд)
 _BLANK_LINES = re.compile(r"\n{3,}")
 
+
 def clean(text: str) -> str:
-    '''
+    """
     очистку «грязного» текста
-    '''
-    return normalize_whitespace(
-        clean_headers_footers(
-            join_hyphenated_lines(
-                text
-            )
-        )
-    )
+    """
+    return normalize_whitespace(clean_headers_footers(join_hyphenated_lines(text)))
 
 
 def normalize_whitespace(text: str, *, keep_blank_lines: bool = False) -> str:
     """
     Нормализует пробелы в тексте, извлечённом из PDF/DOCX.
-    
+
     - Все виды неразрывных/узких пробелов -> обычный пробел.
     - Мягкий перенос (soft hyphen) -> удаляется.
     - Множественные горизонтальные пробелы -> один.
@@ -56,7 +50,7 @@ def normalize_whitespace(text: str, *, keep_blank_lines: bool = False) -> str:
         return ""
 
     # 1. Unicode-нормализация (NFKC схлопывает некоторые экзотические формы)
-    #    Внимание: NFKC меняет некоторые символы (например, лигатуры), 
+    #    Внимание: NFKC меняет некоторые символы (например, лигатуры),
     #    если это нежелательно — используй NFC.
     text = unicodedata.normalize("NFKC", text)
 
@@ -92,7 +86,7 @@ def clean_headers_footers(
 ) -> str:
     """
     Удаляет строки, похожие на колонтитулы и номера страниц.
-    
+
     Эвристики:
     - Номер страницы: строка состоит только из цифр (опционально с дефисами/точками).
     - Колонтитул: совпадение с заданными regex-паттернами.
@@ -101,32 +95,32 @@ def clean_headers_footers(
     # Дефолтные паттерны для номеров страниц
     if page_num_patterns is None:
         page_num_patterns = [
-            r"^\s*\d+\s*$",           # "5", " 12 "
+            r"^\s*\d+\s*$",  # "5", " 12 "
             r"^\s*[–-]\s*\d+\s*[–-]\s*$",  # "- 5 -"
             r"^\s*\d+\s*/\s*\d+\s*$",  # "5 / 100"
             r"^\s*Page\s+\d+(\s+of\s+\d+)?\s*$",  # "Page 5 of 100"
-            r"^\s*Стр\.?\s*\d+\s*$",   # "Стр. 5"
+            r"^\s*Стр\.?\s*\d+\s*$",  # "Стр. 5"
         ]
-    
+
     patterns = page_num_patterns + (header_patterns or []) + (footer_patterns or [])
     compiled = [re.compile(p, re.IGNORECASE) for p in patterns]
-    
+
     lines = text.splitlines()
     cleaned: list[str] = []
-    
+
     for line in lines:
         stripped = line.strip()
         if not stripped:
             continue
-        
+
         # Проверка на совпадение с паттернами
         if any(pat.fullmatch(stripped) for pat in compiled):
             continue
-        
+
         # Эвристика: очень короткая строка (< min_line_len) в начале/конце
         # может быть артефактом — но это рискованно, пропускаем только если она изолирована
         cleaned.append(stripped)
-    
+
     return "\n".join(cleaned)
 
 

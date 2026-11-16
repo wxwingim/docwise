@@ -6,25 +6,26 @@ TODO(T1.1): реализовать на `pypdf` и `python-docx`:
 - очистку «грязного» текста (переносы, колонтитулы) через `core.text`;
 - корректную обработку пустых и битых файлов.
 """
-from datetime import datetime, timezone
+
 from pathlib import Path
 
 from docx import Document
-from docx.text.paragraph import Paragraph
-from docx.table import Table
 from docx.oxml.table import CT_Tbl
 from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 from pypdf import PdfReader
 
-from core.models import Block, BlockType, Document as MyDocument, Page
-
 import core.text
+from core.models import Block, BlockType, Page
+from core.models import Document as MyDocument
 from ingestion.chunker import chunk_document
 
 MAX_CONTENT_STREAM_BYTES = 50 * 1024 * 1024  # 50 MB
 
+
 def iter_pdf_pages_text(reader: PdfReader, max_stream_bytes=MAX_CONTENT_STREAM_BYTES):
-    '''
+    """
     Итерирует страницы PDF и извлекает текст с каждой страницы.
 
     Args:
@@ -42,7 +43,7 @@ def iter_pdf_pages_text(reader: PdfReader, max_stream_bytes=MAX_CONTENT_STREAM_B
     Note:
         Использует pypdf.PdfReader. Страницы без содержимого
         (contents is None) передаются в extract_text() как обычно.
-    '''
+    """
     for page_num, page in enumerate(reader.pages, start=1):
         contents = page.get_contents()
         if contents is not None:
@@ -65,37 +66,39 @@ def iter_block_items(doc):
 
 
 def extract_from_pdf(path: Path) -> MyDocument:
-    '''
+    """
     текст по страницам PDF
-    '''
+    """
     reader = PdfReader(path)
     info = reader.metadata or {}
     pages = []
 
     for page_num, text in iter_pdf_pages_text(reader):
-        pages.append(Page(
-            number=page_num,
-            blocks=[Block(type=BlockType.TEXT, text=core.text.clean(text))],
-            text=core.text.clean(text),
-        ))
+        pages.append(
+            Page(
+                number=page_num,
+                blocks=[Block(type=BlockType.TEXT, text=core.text.clean(text))],
+                text=core.text.clean(text),
+            )
+        )
 
     return MyDocument(
-        source=str(path), 
-        format='pdf',
+        source=str(path),
+        format="pdf",
         pages=pages,
         title=info.title or None,
         author=info.author or None,
         created_at=info.creation_date or None,
         total_pages=len(reader.pages),
-        metadata={k.lstrip("/"): str(v) for k, v in info.items()}
+        metadata={k.lstrip("/"): str(v) for k, v in info.items()},
     )
 
 
 def extract_from_docx(path: str | Path) -> MyDocument:
-    '''
+    """
     Извлекает абзацы и заголовки из .docx (Word 2007+).
     Возвращает MyDocument, где весь документ представлен одной Page.
-    '''
+    """
     doc = Document(path)
     props = doc.core_properties
     blocks: list[Block] = []
@@ -118,14 +121,15 @@ def extract_from_docx(path: str | Path) -> MyDocument:
             # Таблица — это отдельный блок. Внутри можно хранить текст как markdown-таблицу
             # или просто плоский текст с разделителями.
             table_text = "\n".join(
-                " | ".join(cell.text.strip() for cell in row.cells)
-                for row in item.rows
+                " | ".join(cell.text.strip() for cell in row.cells) for row in item.rows
             )
-            blocks.append(Block(
-                type=BlockType.TABLE,
-                text=table_text,
-                metadata={"rows": len(item.rows), "cols": len(item.columns)}
-            ))
+            blocks.append(
+                Block(
+                    type=BlockType.TABLE,
+                    text=table_text,
+                    metadata={"rows": len(item.rows), "cols": len(item.columns)},
+                )
+            )
 
     page = Page(
         number=1,
@@ -138,7 +142,7 @@ def extract_from_docx(path: str | Path) -> MyDocument:
 
     return MyDocument(
         source=str(path),
-        format='docx',
+        format="docx",
         pages=[page],
         title=props.title or None,
         author=props.author or None,
@@ -164,7 +168,7 @@ def detect_header_level(paragraph):
     style = paragraph.style
     if style is None:
         return None
-    
+
     # 1. Внутренний идентификатор стиля: 'Heading1', 'Heading2', ... 'Title'
     style_id = (style.style_id or "").strip()
     if style_id.lower().startswith("heading"):
@@ -199,7 +203,7 @@ def detect_header_level(paragraph):
         "заголовок 7": 7,
         "заголовок 8": 8,
         "заголовок 9": 9,
-        "заглавие": 1,          # Title
+        "заглавие": 1,  # Title
     }
 
     for ru_name, level in localized_headings.items():
@@ -208,31 +212,36 @@ def detect_header_level(paragraph):
 
     # Общий паттерн: любое слово + цифра в конце (на случай редких локалей)
     import re
+
     m = re.search(r"(\d)\s*$", style_name)
-    if m and any(kw in style_name for kw in ("heading", "заголовок", "überschrift", "titre", "título")):
+    if m and any(
+        kw in style_name for kw in ("heading", "заголовок", "überschrift", "titre", "título")
+    ):
         return min(int(m.group(1)), 9)
 
     return None
 
 
 EXTRACTORS = {
-    'pdf':  extract_from_pdf,
-    'docx': extract_from_docx,
+    "pdf": extract_from_pdf,
+    "docx": extract_from_docx,
 }
 
+
 def extract_file(path: Path) -> MyDocument:
-    '''
+    """
     Единая точка «получить документ»
     Оркестратор: файл → структура
     возвращает документ со страницами
-    '''
+    """
     extractor = EXTRACTORS.get(path.suffix.lstrip("."))
     if extractor is None:
         raise ValueError(f"Unsupported format: {path.suffix}")
     return extractor(path)
 
-if __name__ == '__main__':
-    src = Path('/Users/admin/workspace/personal/docwise/tmp_data/test.docx')
+
+if __name__ == "__main__":
+    src = Path("/Users/admin/workspace/personal/docwise/tmp_data/test.docx")
     document = extract_file(path=src)
     # test chunk
     chunks = chunk_document(document)

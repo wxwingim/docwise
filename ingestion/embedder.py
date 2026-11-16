@@ -15,7 +15,7 @@ import logging
 import os
 import sqlite3
 import time
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 from core.gigachat_wrapper.client import GigaChatWrapper
 from core.gigachat_wrapper.exceptions import (
@@ -35,7 +35,7 @@ DEFAULT_CACHE_PATH = ".cache/embeddings.sqlite"
 
 def _text_hash(text: str, model: str) -> str:
     """Стабильный хеш текста + имени модели для ключа кэша."""
-    return hashlib.sha256(f"{model}:{text}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{model}:{text}".encode()).hexdigest()
 
 
 class Embedder:
@@ -123,7 +123,7 @@ class Embedder:
             self._conn.close()
             self._conn = None
 
-    def __enter__(self) -> "Embedder":
+    def __enter__(self) -> Embedder:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -140,7 +140,7 @@ class Embedder:
                 return self.wrapper.embed(texts, model=self.model)
             except GigaChatRateLimitError as exc:
                 last_exc = exc
-                retry_after = exc.retry_after or self.backoff_factor * (2 ** attempt)
+                retry_after = exc.retry_after or self.backoff_factor * (2**attempt)
                 logger.warning(
                     "embed rate limit (429), attempt %d/%d, sleep %.2fs",
                     attempt + 1,
@@ -150,7 +150,7 @@ class Embedder:
                 time.sleep(retry_after)
             except GigaChatServerError as exc:
                 last_exc = exc
-                delay = self.backoff_factor * (2 ** attempt)
+                delay = self.backoff_factor * (2**attempt)
                 logger.warning(
                     "embed server error (5xx), attempt %d/%d, sleep %.2fs",
                     attempt + 1,
@@ -200,7 +200,7 @@ class Embedder:
 
             vectors = self._embed_with_retry(batch_texts)
 
-            for (idx, _), vector in zip(batch, vectors):
+            for (idx, _), vector in zip(batch, vectors, strict=False):
                 results[idx] = vector
                 text_for_cache = next(t for i, t in to_fetch if i == idx)
                 self._store_cache(text_for_cache, vector)

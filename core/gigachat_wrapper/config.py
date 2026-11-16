@@ -19,9 +19,7 @@ class GigaChatConfig:
     def from_env(cls, *, timeout: float | None = None) -> "GigaChatConfig":
         key = os.environ.get("GIGACHAT_API_KEY") or os.environ.get("GIGACHAT_CREDENTIALS")
         if not key:
-            raise GigaChatAuthError(
-                "GIGACHAT_CREDENTIALS не задан в переменных окружения"
-            )
+            raise GigaChatAuthError("GIGACHAT_CREDENTIALS не задан в переменных окружения")
         return cls(
             credentials=key,
             chat_model=os.environ.get("GIGACHAT_MODEL", "GigaChat"),

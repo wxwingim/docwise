@@ -1,29 +1,38 @@
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from logging import getLogger
-from typing import Mapping, Sequence
 
-from gigachat import AuthenticationError, BadRequestError, Chat, ForbiddenError, GigaChat, LengthFinishReasonError, Messages, ModelNotSpecifiedError, NotFoundError, RateLimitError, RequestEntityTooLargeError, ServerError
-from gigachat.exceptions import UnprocessableEntityError
 import httpx
+from gigachat import (
+    AuthenticationError,
+    BadRequestError,
+    Chat,
+    ForbiddenError,
+    GigaChat,
+    LengthFinishReasonError,
+    Messages,
+    ModelNotSpecifiedError,
+    NotFoundError,
+    RateLimitError,
+    RequestEntityTooLargeError,
+    ServerError,
+)
+from gigachat.exceptions import UnprocessableEntityError
 
 from core.gigachat_wrapper.config import GigaChatConfig
 from core.gigachat_wrapper.exceptions import (
     GigaChatAuthError,
     GigaChatRateLimitError,
-    GigaChatTimeoutError,
     GigaChatResponseError,
     GigaChatServerError,
-    GigaChatWrapperError,
+    GigaChatTimeoutError,
 )
 
 logger = getLogger(__name__)
 
 
 class GigaChatWrapper:
-    def __init__(
-        self,
-        config: GigaChatConfig
-    ):
+    def __init__(self, config: GigaChatConfig):
         self.config = config
         self._client: GigaChat | None = None
 
@@ -118,16 +127,8 @@ class GigaChatWrapper:
         )
         return text, usage_dict
 
-    def embed(
-        self,
-        texts: Sequence[str],
-        *,
-        model: str | None = None
-    ) -> list[list[float]]:
+    def embed(self, texts: Sequence[str], *, model: str | None = None) -> list[list[float]]:
         """Возвращает эмбеддинги для списка текстов."""
         with self._translate_errors():
-            result = self.client.embeddings(
-                texts=list(texts),
-                model=model or self.config.model
-            )
+            result = self.client.embeddings(texts=list(texts), model=model or self.config.model)
         return [item.embedding for item in result.data]

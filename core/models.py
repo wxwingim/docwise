@@ -8,28 +8,30 @@ TODO(T1.2, T2.3, T4.2): описать доменные сущности:
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
-import uuid
 
 
-class BlockType(str, Enum):
-    '''Иерархия блоков'''
+class BlockType(StrEnum):
+    """Иерархия блоков"""
+
     TEXT = "text"
     HEADING = "heading"
     LIST_ITEM = "list_item"
     TABLE = "table"
     IMAGE = "image"
-    HEADER = "header"        # колонтитул
-    FOOTER = "footer"        # колонтитул
+    HEADER = "header"  # колонтитул
+    FOOTER = "footer"  # колонтитул
     PAGE_BREAK = "page_break"
 
 
 @dataclass
 class Block:
-    '''Атомарный элемент страницы.'''
+    """Атомарный элемент страницы."""
+
     block_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     type: BlockType = BlockType.TEXT
     text: str = ""
@@ -40,10 +42,11 @@ class Block:
 @dataclass
 class Page:
     """Страница документа (физическая для PDF, логическая для DOCX)."""
+
     number: int
-    # page_type: 
+    # page_type:
     blocks: list[Block] = field(default_factory=list)
-    text: str = "" # склейка всех block.text через "\n"
+    text: str = ""  # склейка всех block.text через "\n"
     headings: list[Block] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
     # Парсинг
@@ -54,6 +57,7 @@ class Page:
 @dataclass
 class Document:
     """Документ: источник и номера его страниц."""
+
     source: str
     format: str  # "pdf" | "docx"
     pages: list[Page] = field(default_factory=list)
@@ -69,6 +73,7 @@ class Document:
 @dataclass
 class Chunk:
     """Текстовый фрагмент с привязкой к источнику и странице."""
+
     chunk_id: str
     text: str
     source: str
@@ -79,6 +84,7 @@ class Chunk:
 @dataclass
 class SearchResult:
     """Результат поиска: чанк и числовой скор релевантности."""
+
     chunk: Chunk
     score: float
 
@@ -86,6 +92,7 @@ class SearchResult:
 @dataclass
 class Answer:
     """Ответ генерации со списком источников и метриками."""
+
     answer: str
     sources: list[str]
     tokens_used: int
@@ -95,4 +102,5 @@ class Answer:
 @dataclass
 class Refusal:
     """Флаг отказа отвечать с опциональной причиной."""
+
     reason: str | None = None
