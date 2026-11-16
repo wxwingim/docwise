@@ -1,0 +1,73 @@
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "docwise"
+version = "0.1.0"
+description = "Внутренний RAG-ассистент по документации: GigaChat + ChromaDB, ответы со ссылками, refusal, eval-метрики"
+readme = "README.md"
+license = "MIT"
+packages = [
+    { include = "core" },
+    { include = "ingestion" },
+    { include = "rag" },
+    { include = "api" },
+    { include = "eval" },
+]
+
+[tool.poetry.dependencies]
+python = ">=3.11,<4"
+
+# --- Web / API ---
+fastapi = "==0.152.0"
+uvicorn = { version = "==0.54.0", extras = ["standard"] }
+pydantic = "==2.14.1"
+pydantic-settings = "==2.16.1"
+python-dotenv = "==1.2.4"
+
+# --- LLM / Embeddings (GigaChat) ---
+gigachat = "==0.2.3"
+httpx = "==0.28.1"
+
+# --- Векторная БД ---
+chromadb = "==1.5.9"
+
+# --- Парсинг документов ---
+pypdf = "==6.21.1"
+python-docx = "==1.2.0"
+
+# --- Токенизация (оценка размера чанков) ---
+tiktoken = "==0.14.0"
+
+[tool.poetry.group.dev.dependencies]
+# --- Тесты ---
+pytest = "==9.1.1"
+pytest-cov = "==7.1.0"
+
+# --- Линтеры ---
+ruff = "==0.17.1"
+mypy = "==2.4.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: тесты, требующие реального API GigaChat или индекса",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["data", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_configs = true
+exclude = ["data", "logs"]
