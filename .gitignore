@@ -1,3 +1,32 @@
+.vscode
+
+# ── docwise: локальные артефакты ───────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# Корпус документов (T0.1) — большие файлы не коммитим
+data/docs/*
+!data/docs/README.md
+
+# Сгенерированный векторный индекс
+data/index/*
+!data/index/.gitkeep
+
+# Логи приложения и JSON-логи запросов
+logs/*
+!logs/.gitkeep
+
+# Результаты eval-прогонов (сырые), отчёт eval/report.md — коммитим
+eval/results.json
+eval/results_*.json
+
+# Локальные базы/кэши
+*.sqlite3
+*.db
+.cache/
+
+# ── Python ────────────────────────────────────────────────────────────────────
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -102,12 +131,10 @@ ipython_config.py
 # uv.lock
 
 # poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
-#   commonly ignored for libraries.
-#   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
-# poetry.lock
-# poetry.toml
+#   poetry.lock хранится в репозитории — фиксирует точные версии зависимостей (приложение, не библиотека).
+poetry.lock
+# poetry.toml — локальная конфигурация (напр. virtualenvs.in-project = true), не коммитится.
+poetry.toml
 
 # pdm
 #   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
